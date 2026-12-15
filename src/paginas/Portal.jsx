@@ -20,25 +20,47 @@ export default function Portal() {
   const [novoTema, setNovoTema] = useState("");
 
   useEffect(() => {
-    fetch(API + "/redacoes")
-      .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
-      .then((dados) => setRedacoes(dados))
-      .catch(() => setErro("Não foi possível carregar."))
-      .finally(() => setCarregando(false));
-  }, []);
+  fetch(API + "/redacoes", {
+    headers: {
+      Authorization: `Bearer ${sessao?.token}`,
+    },
+  })
+    .then((r) => {
+      if (!r.ok) throw new Error();
+      return r.json();
+    })
+    .then((dados) => setRedacoes(dados))
+    .catch(() => setErro("Não foi possível carregar as redações."))
+    .finally(() => setCarregando(false));
+}, []);
 
-  async function adicionar(e) {
-    e.preventDefault();
-    if (!novoTema.trim()) return;
+ async function adicionar(e) {
+  e.preventDefault();
+
+  if (!novoTema.trim()) return;
+
+  try {
     const resp = await fetch(API + "/redacoes", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tema: novoTema, status: "em_correcao" }),
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${sessao?.token}`,
+      },
+      body: JSON.stringify({ tema: novoTema }),
     });
+
+    if (!resp.ok) {
+      throw new Error();
+    }
+
     const salva = await resp.json();
+
     setRedacoes([...redacoes, salva]);
     setNovoTema("");
+  } catch (erro) {
+    setErro("Não foi possível adicionar a redação.");
   }
+}
 
   function logout() {
     sair();
@@ -56,7 +78,7 @@ export default function Portal() {
         <button className="btn-sair" onClick={logout}>Sair</button>
       </div>
 
-      <Header />
+
 
       {!carregando && !erro && <Resumo redacoes={redacoes} />}
       {!carregando && !erro && <GraficoNotas redacoes={redacoes} />}
